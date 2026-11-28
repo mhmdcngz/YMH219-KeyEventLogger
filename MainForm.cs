@@ -18,6 +18,10 @@ namespace YMH219_KeyEventLogger
             chkKeyUp.Click += CheckBox_Click;
             chkKeyPress.Click += CheckBox_Click;
 
+            KeyDown += MainForm_Keydown;
+            KeyUp += MainForm_KeyUp;
+            KeyPress += MainForm_KeyPress;
+            lstLog.PreviewKeyDown += LstLog_PreviewKeyDown;
 
             UpdateStatus();
             UpdateStatistics();
@@ -100,6 +104,83 @@ namespace YMH219_KeyEventLogger
         private void CheckBox_Click(object? sender, EventArgs e)
         {
             ReturnFocusToLog();
+        }
+
+        private void MainForm_Keydown(object? sender, KeyEventArgs e)
+        {
+            if(!chkKeyDown.Checked)
+            {
+                return;
+            }
+
+            AddEntry(KeyEventType.KeyDown, e.KeyCode.ToString());
+        }
+
+        private void MainForm_KeyUp(object? sender, KeyEventArgs e)
+        {
+            if (!chkKeyUp.Checked)
+            {
+                return;
+            }
+
+            AddEntry(KeyEventType.KeyUp, e.KeyCode.ToString());
+        }
+
+        private void MainForm_KeyPress(object? sender, KeyPressEventArgs e)
+        {
+            if (!chkKeyPress.Checked)
+            {
+                return;
+            }
+
+            AddEntry(KeyEventType.KeyPress, GetCharName(e.KeyChar));
+        }
+
+        private void LstLog_PreviewKeyDown(object? sender, PreviewKeyDownEventArgs e)
+        {
+            if(e.KeyCode == Keys.Tab)
+            {
+                e.IsInputKey = true;
+            }
+        }
+
+        private void AddEntry(KeyEventType eventType, string keyName)
+        {
+            KeyLogEntry? entry = _logger.Add(eventType, keyName);
+
+            if(entry == null)
+            {
+                return;
+            }
+
+            lstLog.Items.Add(entry);
+            lstLog.TopIndex = lstLog.Items.Count - 1;
+
+            UpdateStatistics();
+        }
+
+        private static string GetCharName(char c)
+        {
+            switch (c)
+            {
+                case ' ':
+                    return "Boşluk";
+                case '\r':
+                    return "Enter";
+                case '\b':
+                    return "Backspace";
+                case '\t':
+                    return "Tab";
+                case (char)27:
+                    return "Esc";
+            }
+
+            if (char.IsControl(c))
+            {
+                return $"Kontrol karakteri ({(int)c})";
+            }
+
+            return c.ToString();
         }
 
         private void ReturnFocusToLog()
